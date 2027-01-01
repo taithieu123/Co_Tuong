@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Server.Dtos;
 using Server.Models;
+using Server.Services;
 
 namespace Server.Controllers;
 
@@ -10,11 +11,17 @@ namespace Server.Controllers;
 [Route("api/rooms")]
 public class RoomBoardController : ControllerBase
 {
+    private const string DefaultFen =
+    "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR";
     private readonly AppDbContext _context;
+    private readonly FenParserService _fenParser;
 
-    public RoomBoardController(AppDbContext context)
+    public RoomBoardController(
+        AppDbContext context,
+        FenParserService fenParser)
     {
         _context = context;
+        _fenParser = fenParser;
     }
 
     // GET: api/rooms/{roomCode}/board
@@ -32,9 +39,13 @@ public class RoomBoardController : ControllerBase
 
         if (room == null)
         {
-            return NotFound(new
+            return Ok(new RoomBoardResponse
             {
-                message = "Không tìm thấy phòng."
+                RoomCode = roomCode,
+                RoomName = "Phòng mặc định",
+                HasGame = false,
+                CurrentFen = DefaultFen,
+                Pieces = _fenParser.Parse(DefaultFen)
             });
         }
 
@@ -53,7 +64,9 @@ public class RoomBoardController : ControllerBase
             {
                 RoomCode = room.MaPhong,
                 RoomName = room.TenPhong,
-                HasGame = false
+                HasGame = false,
+                CurrentFen = DefaultFen,
+                Pieces = _fenParser.Parse(DefaultFen)
             });
         }
 
@@ -67,7 +80,8 @@ public class RoomBoardController : ControllerBase
             GameStatus = game.TrangThai.ToString(),
             CurrentFen = game.MaFenHienTai,
             CurrentTurn = game.BenDangDi.ToString(),
-            MoveCount = game.SoNuocDi
+            MoveCount = game.SoNuocDi,
+            Pieces = _fenParser.Parse(game.MaFenHienTai)
         };
 
         return Ok(response);

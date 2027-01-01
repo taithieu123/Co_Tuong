@@ -15,4 +15,5 @@ public class RoomBoardResponse
     public string? CurrentTurn { get; set; }
 
     public int? MoveCount { get; set; }
+    public List<ChessPieceResponse> Pieces { get; set; } = new();
 }
