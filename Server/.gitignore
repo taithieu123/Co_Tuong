@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+
+# Secrets (chuẩn .NET user-secrets da tu quan ly, nhung phong them)
+appsettings.*.local.json
+secrets.json
+
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+
+# OS
+Thumbs.db
+.DS_Store
