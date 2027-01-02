@@ -1,0 +1,575 @@
+openapi: 3.0.3
+info:
+  title: Kỳ Đài — Cờ Tướng Chuẩn API
+  version: 1.0.0
+  description: >
+    Đặc tả REST API cho ứng dụng Cờ Tướng Kỳ Đài, khớp với các kiểu dữ liệu
+    trong src/lib/data.ts và src/lib/xiangqi.ts.
+servers:
+  - url: http://localhost:4000/api
+    description: Local Backend Development Server
+
+tags:
+  - name: Auth
+    description: Đăng nhập, đăng ký OTP, khôi phục mật khẩu
+  - name: Users
+    description: Hồ sơ kỳ thủ và đổi mật khẩu
+  - name: Matches
+    description: Lịch sử đấu và cập nhật điểm Elo
+  - name: Rooms
+    description: Sảnh phòng chơi và tham gia phòng
+  - name: SavedGames
+    description: Lưu, tải và xóa thế cờ
+  - name: Live
+    description: Danh sách bàn cờ đang phát trực tiếp
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: minhkhoi@kydai.vn
+                password:
+                  type: string
+                  format: password
+      responses:
+        "200":
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Đăng ký tài khoản và gửi mã OTP
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                  example: Trần Quốc Bảo
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        "201":
+          description: Đã gửi mã OTP
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+
+  /auth/verify-otp:
+    post:
+      tags: [Auth]
+      summary: Xác thực OTP kích hoạt tài khoản
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp]
+              properties:
+                email:
+                  type: string
+                  format: email
+                otp:
+                  type: string
+                  example: "482916"
+      responses:
+        "200":
+          description: Xác thực thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Yêu cầu liên kết khôi phục mật khẩu
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: Đã gửi hướng dẫn đặt lại mật khẩu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Lấy thông tin kỳ thủ hiện tại
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+    patch:
+      tags: [Users]
+      summary: Cập nhật tên hiển thị và giới thiệu ngắn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                bio:
+                  type: string
+      responses:
+        "200":
+          description: Đã cập nhật hồ sơ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /users/me/password:
+    patch:
+      tags: [Users]
+      summary: Đổi mật khẩu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oldPassword, newPassword]
+              properties:
+                oldPassword:
+                  type: string
+                  format: password
+                newPassword:
+                  type: string
+                  format: password
+                  minLength: 8
+      responses:
+        "200":
+          description: Đổi mật khẩu thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+
+  /matches/history:
+    get:
+      tags: [Matches]
+      summary: Lấy lịch sử đấu gần đây
+      responses:
+        "200":
+          description: Danh sách ván đấu
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MatchHistoryRow"
+    post:
+      tags: [Matches]
+      summary: Ghi nhận kết quả ván đấu (BE tự tính eloDelta)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [opponent, opponentElo, side, movesCount, outcome]
+              properties:
+                opponent:
+                  type: string
+                opponentElo:
+                  type: integer
+                side:
+                  type: string
+                  enum: ["r", "b"]
+                movesCount:
+                  type: integer
+                outcome:
+                  type: string
+                  enum: [win, draw, loss]
+      responses:
+        "201":
+          description: Đã ghi nhận kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  match:
+                    $ref: "#/components/schemas/MatchHistoryRow"
+                  user:
+                    $ref: "#/components/schemas/UserProfile"
+
+  /rooms:
+    get:
+      tags: [Rooms]
+      summary: Lấy danh sách phòng chơi
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Từ khóa tìm theo tên, mã phòng hoặc chủ phòng
+        - name: openOnly
+          in: query
+          schema:
+            type: boolean
+            default: true
+          description: Chỉ lọc phòng đang còn chỗ (1/2)
+      responses:
+        "200":
+          description: Danh sách phòng
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoomItem"
+    post:
+      tags: [Rooms]
+      summary: Tạo phòng chơi mới
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, timeMinutes]
+              properties:
+                name:
+                  type: string
+                  example: Kỳ đài giao hữu 15 phút
+                timeMinutes:
+                  type: integer
+                  enum: [10, 15, 30]
+                password:
+                  type: string
+                  description: Bỏ trống nếu là phòng công khai
+      responses:
+        "201":
+          description: Đã tạo phòng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomItem"
+
+  /rooms/{code}/join:
+    post:
+      tags: [Rooms]
+      summary: Tham gia phòng chơi
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+          example: CT-4082
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Tham gia thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomItem"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+
+  /saved-games:
+    get:
+      tags: [SavedGames]
+      summary: Lấy danh sách ván cờ đã lưu
+      responses:
+        "200":
+          description: Danh sách bản lưu
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedGame"
+    post:
+      tags: [SavedGames]
+      summary: Lưu thế cờ hiện tại
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SavedGameInput"
+      responses:
+        "201":
+          description: Đã lưu thế cờ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedGame"
+
+  /saved-games/{id}:
+    delete:
+      tags: [SavedGames]
+      summary: Xóa một ván cờ đã lưu
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Đã xóa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+
+  /live-tables:
+    get:
+      tags: [Live]
+      summary: Lấy danh sách bàn cờ đang phát trực tiếp
+      security: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LiveTableData"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    ErrorResponse:
+      description: Lỗi từ máy chủ
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Dữ liệu không hợp lệ
+
+  schemas:
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserProfile"
+
+    UserProfile:
+      type: object
+      properties:
+        name: { type: string }
+        initials: { type: string }
+        email: { type: string }
+        bio: { type: string }
+        joinedDate: { type: string }
+        elo: { type: integer }
+        wins: { type: integer }
+        draws: { type: integer }
+        losses: { type: integer }
+        bestStreak: { type: integer }
+        weeklyDelta: { type: integer }
+
+    RoomItem:
+      type: object
+      properties:
+        code: { type: string, example: "#CT-4082" }
+        name: { type: string }
+        host: { type: string }
+        time: { type: string, example: "15 phút" }
+        timeMinutes: { type: integer, example: 15 }
+        players: { type: string, enum: ["1/2", "2/2"] }
+        status: { type: string, enum: ["Đang chờ", "Đang đấu"] }
+        isPrivate: { type: boolean }
+
+    MatchHistoryRow:
+      type: object
+      properties:
+        id: { type: string }
+        opponent: { type: string }
+        opponentElo: { type: integer }
+        side: { type: string, enum: ["r", "b"] }
+        movesCount: { type: integer }
+        outcome: { type: string, enum: [win, draw, loss] }
+        eloDelta: { type: integer }
+        date: { type: string }
+
+    MoveRecord:
+      type: object
+      properties:
+        side: { type: string, enum: ["r", "b"] }
+        text: { type: string, example: "Pháo 2 bình 5" }
+        fr: { type: integer }
+        fc: { type: integer }
+        tr: { type: integer }
+        tc: { type: integer }
+        captured: { type: string, nullable: true }
+
+    SavedGameInput:
+      type: object
+      required:
+        [title, mode, modeType, opponent, movesCount, turn, board, moveHistory, capturedByRed, capturedByBlack]
+      properties:
+        title: { type: string }
+        mode: { type: string }
+        modeType: { type: string, enum: [pvp, ai] }
+        opponent: { type: string }
+        movesCount: { type: integer }
+        turn: { type: string, enum: ["r", "b"] }
+        board:
+          type: array
+          description: Mảng 10x9 chứa PieceCode hoặc null
+          items:
+            type: array
+            items:
+              type: string
+              nullable: true
+        moveHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/MoveRecord"
+        capturedByRed:
+          type: array
+          items: { type: string }
+        capturedByBlack:
+          type: array
+          items: { type: string }
+        aiDifficulty:
+          type: string
+          enum: [easy, medium, hard]
+
+    SavedGame:
+      allOf:
+        - type: object
+          properties:
+            id: { type: string }
+            date: { type: string }
+        - $ref: "#/components/schemas/SavedGameInput"
+
+    LiveTableData:
+      type: object
+      properties:
+        id: { type: integer }
+        roomCode: { type: string }
+        title: { type: string }
+        redName: { type: string }
+        redInitials: { type: string }
+        redElo: { type: integer }
+        blackName: { type: string }
+        blackInitials: { type: string }
+        blackElo: { type: integer }
+        redClock: { type: integer }
+        blackClock: { type: integer }
+        viewers: { type: integer }
+        redAdvantagePct: { type: integer }
+        evalText: { type: string }
+        statusNote: { type: string }
+        moves:
+          type: array
+          items:
+            type: object
+            properties:
+              fr: { type: integer }
+              fc: { type: integer }
+              tr: { type: integer }
+              tc: { type: integer }
+        comments:
+          type: array
+          items:
+            type: object
+            properties:
+              author: { type: string }
+              time: { type: string }
+              text: { type: string }
+              isCommentator: { type: boolean }

@@ -1,19 +1,31 @@
-# .NET
-bin/
-obj/
+# .NET / ASP.NET Core build outputs
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+publish/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# Visual Studio / IDE
 *.user
 *.suo
+*.userosscache
+*.sln.docstates
 .vs/
 .vscode/
+.idea/
 
-# Secrets (chuẩn .NET user-secrets da tu quan ly, nhung phong them)
+# Secrets & local configs
 appsettings.*.local.json
 secrets.json
+!secrets.example.json
 
-# Node / Frontend
-node_modules/
-dist/
-.vite/
+# Logs
+*.log
+logs/
 
 # Logs
 *.log

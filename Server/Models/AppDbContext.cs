@@ -179,6 +179,10 @@ public class AppDbContext : DbContext
             e.HasOne<NguoiDung>().WithMany().HasForeignKey(x => x.NguoiDungId);
             e.HasOne<TranCo>().WithMany().HasForeignKey(x => x.TranCoId).OnDelete(DeleteBehavior.SetNull);
             e.Property(x => x.LyDo).HasConversion<string>().HasMaxLength(30);
+
+            e.HasIndex(x => new { x.TranCoId, x.NguoiDungId })
+            .IsUnique()
+            .HasDatabaseName("ux_lich_su_diem_tran_nguoi_dung");
         });
 
         // ---------- TIN_NHAN ----------
