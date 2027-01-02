@@ -27,6 +27,9 @@ secrets.json
 *.log
 logs/
 
+# Logs
+*.log
+
 # OS
 Thumbs.db
 .DS_Store

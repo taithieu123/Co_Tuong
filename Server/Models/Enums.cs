@@ -1,7 +1,7 @@
 namespace Server.Models;
 
 // Ten member trung voi gia tri luu trong DB (VARCHAR), khong doi ten khi migrate.
-public enum TrangThaiNguoiDung { ACTIVE, LOCKED, BANNED }
+public enum TrangThaiNguoiDung { CHUA_KICH_HOAT, ACTIVE, LOCKED, BANNED }
 
 public enum TrangThaiQuanHe { CHO_XAC_NHAN, DA_BAN, DA_CHAN, DA_HUY }
 
@@ -36,3 +36,5 @@ public enum LoaiTinNhan { TEXT, EMOJI, SYSTEM }
 public enum KenhChat { GLOBAL, PHONG_CHOI, TRAN_DAU, CA_NHAN }
 
 public enum TrangThaiCuocGoi { DANG_DO_CHUONG, DA_CHAP_NHAN, DANG_GOI, KET_THUC, BI_TU_CHOI, NHO_L_GOI }
+
+public enum LoaiMaXacThuc { DANG_KY, KHOI_PHUC }

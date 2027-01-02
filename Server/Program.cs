@@ -1,17 +1,24 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using EFCore.NamingConventions;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 using Server.Models;
 using Server.Services;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using Server.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.UseUrls("http://0.0.0.0:5122");
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower));
+    });
 builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -21,20 +28,12 @@ builder.Services.AddScoped<RatingService>();
 builder.Services.AddSingleton<GameDisconnectTracker>();
 builder.Services.AddHostedService<DisconnectTimeoutService>();
 
-// var jwtKey = builder.Configuration["Jwt:Key"]
-var jwtKey = "test"
-    ?? throw new InvalidOperationException("Thieu Jwt:Key");
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Thieu Jwt:Key trong user-secrets");
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "CoTuong";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "CoTuongClient";
 
-// var jwtIssuer = builder.Configuration["Jwt:Issuer"]
-var jwtIssuer = "test"
-    ?? throw new InvalidOperationException("Thieu Jwt:Issuer");
-
-// var jwtAudience = builder.Configuration["Jwt:Audience"]
-var jwtAudience = "test"
-    ?? throw new InvalidOperationException("Thieu Jwt:Audience");
-
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
@@ -43,13 +42,9 @@ builder.Services
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-
             ValidIssuer = jwtIssuer,
             ValidAudience = jwtAudience,
-
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(jwtKey)),
-
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
             ClockSkew = TimeSpan.Zero
         };
 
@@ -60,7 +55,7 @@ builder.Services
                 var accessToken = context.Request.Query["access_token"];
                 var path = context.HttpContext.Request.Path;
 
-                // Chỉ nhận token qua query string đối với SignalR Hub.
+                // Chi nhan token qua query string doi voi SignalR Hub.
                 if (!string.IsNullOrEmpty(accessToken) &&
                     path.StartsWithSegments("/hubs/game-presence"))
                 {
@@ -80,6 +75,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 0)))
           .UseSnakeCaseNamingConvention());
 
+// Services
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IOtpService, OtpService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddHostedService<OtpCleanupService>();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
@@ -98,7 +100,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
 
 app.UseCors("AllowFrontend");
 app.UseAuthentication();

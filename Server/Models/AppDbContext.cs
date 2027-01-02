@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<LichSuDiem> LichSuDiem => Set<LichSuDiem>();
     public DbSet<TinNhan> TinNhan => Set<TinNhan>();
     public DbSet<CuocGoiVideo> CuocGoiVideo => Set<CuocGoiVideo>();
+    public DbSet<MaXacThuc> MaXacThuc => Set<MaXacThuc>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,7 +46,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PhienDangNhap>(e =>
         {
             e.ToTable("phien_dang_nhap");
-            e.HasOne<NguoiDung>().WithMany().HasForeignKey(x => x.NguoiDungId);
+            e.HasOne(p => p.NguoiDung).WithMany().HasForeignKey(x => x.NguoiDungId);
             e.Property(x => x.RefreshTokenHash).HasMaxLength(255).IsRequired();
             e.HasIndex(x => x.RefreshTokenHash).IsUnique();
             e.Property(x => x.ThietBi).HasMaxLength(255);
@@ -219,6 +220,20 @@ public class AppDbContext : DbContext
             e.HasOne<NguoiDung>().WithMany().HasForeignKey(x => x.NguoiGoiId);
             e.HasOne<NguoiDung>().WithMany().HasForeignKey(x => x.NguoiNhanId);
             e.Property(x => x.TrangThai).HasConversion<string>().HasMaxLength(20);
+        });
+
+        // ---------- MA_XAC_THUC ----------
+        modelBuilder.Entity<MaXacThuc>(e =>
+        {
+            e.ToTable("ma_xac_thuc");
+            e.HasOne<NguoiDung>().WithMany().HasForeignKey(x => x.NguoiDungId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
+            e.Property(x => x.Email).HasMaxLength(100).IsRequired();
+            e.Property(x => x.MaXacThucHash).HasMaxLength(255).IsRequired();
+            e.Property(x => x.Loai).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.SoLanSai).HasDefaultValue(0);
+            e.HasIndex(x => new { x.Email, x.Loai });
+            e.HasIndex(x => x.NguoiDungId);
         });
     }
 }
