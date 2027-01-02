@@ -27,10 +27,11 @@ public sealed class RatingService
 
         if (match.CheDo != CheDoTran.PVP_ONLINE ||
             !match.CoTinhDiemXepHang ||
+            match.SoNuocDi <= 0 ||
             match.TrangThai == TrangThaiTran.HUY ||
             (match.TrangThai != TrangThaiTran.DO_THANG &&
-             match.TrangThai != TrangThaiTran.DEN_THANG &&
-             match.TrangThai != TrangThaiTran.HOA))
+            match.TrangThai != TrangThaiTran.DEN_THANG &&
+            match.TrangThai != TrangThaiTran.HOA))
         {
             return false;
         }
@@ -106,15 +107,23 @@ public sealed class RatingService
             _ => 0.0
         };
 
-        // Tính một lần rồi lấy đối xứng để bảo toàn tổng điểm.
-        int redDelta = (int)Math.Round(
+        // Tính điểm thay đổi theo công thức Elo.
+        int redCalculatedDelta = (int)Math.Round(
             KFactor * (actualRed - expectedRed),
             MidpointRounding.AwayFromZero);
 
-        int blackDelta = -redDelta;
+        int blackCalculatedDelta = -redCalculatedDelta;
 
-        redUser.DiemXepHang += redDelta;
-        blackUser.DiemXepHang += blackDelta;
+        // Giới hạn điểm xếp hạng tối thiểu là 0.
+        int redAfter = Math.Max(0, redBefore + redCalculatedDelta);
+        int blackAfter = Math.Max(0, blackBefore + blackCalculatedDelta);
+
+        // Tính mức thay đổi thực tế sau khi áp dụng giới hạn.
+        int redDelta = redAfter - redBefore;
+        int blackDelta = blackAfter - blackBefore;
+
+        redUser.DiemXepHang = redAfter;
+        blackUser.DiemXepHang = blackAfter;
 
         UpdateStatistics(redUser, red.KetQua!.Value);
         UpdateStatistics(blackUser, black.KetQua!.Value);
