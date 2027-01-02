@@ -17,6 +17,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<FenParserService>();
 builder.Services.AddScoped<ChessMoveService>();
+builder.Services.AddScoped<RatingService>();
 builder.Services.AddSingleton<GameDisconnectTracker>();
 builder.Services.AddHostedService<DisconnectTimeoutService>();
 

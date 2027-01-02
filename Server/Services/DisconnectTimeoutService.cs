@@ -76,13 +76,16 @@ public sealed class DisconnectTimeoutService : BackgroundService
             var db = scope.ServiceProvider
                 .GetRequiredService<AppDbContext>();
 
+            var ratingService = scope.ServiceProvider
+                .GetRequiredService<RatingService>();
+
             await using var transaction =
                 await db.Database.BeginTransactionAsync(cancellationToken);
 
             var match = await db.Set<TranCo>()
-                .FirstOrDefaultAsync(
-                    x => x.Id == expired.MatchId,
-                    cancellationToken);
+                .FromSqlInterpolated(
+                    $"SELECT * FROM tran_co WHERE id = {expired.MatchId} FOR UPDATE")
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (match == null ||
                 match.TrangThai != TrangThaiTran.DANG_DIEN_RA)
@@ -160,6 +163,10 @@ public sealed class DisconnectTimeoutService : BackgroundService
                 absentPlayer.KetQua = KetQuaTran.THUA;
                 opponent.KetQua = KetQuaTran.THANG;
             }
+            // Cập nhật điểm và thống kê nếu trận đủ điều kiện xếp hạng.
+            await ratingService.ApplyMatchRatingAsync(
+                match,
+                cancellationToken);
 
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

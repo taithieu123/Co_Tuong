@@ -212,6 +212,10 @@ namespace Server.Migrations
                     b.HasIndex("TranCoId")
                         .HasDatabaseName("ix_lich_su_diem_tran_co_id");
 
+                    b.HasIndex("TranCoId", "NguoiDungId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_lich_su_diem_tran_nguoi_dung");
+
                     b.ToTable("lich_su_diem", null, t =>
                         {
                             t.HasCheckConstraint("ck_lich_su_diem_cong", "diem_sau = diem_truoc + thay_doi_diem");
