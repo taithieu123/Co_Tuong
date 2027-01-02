@@ -30,7 +30,28 @@ Xem danh sach key can thiet trong `secrets.example.json`, roi set tung key:
 ```powershell
 cd Server
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=co_tuong;Uid=root;Pwd=<MAT_KHAU_MYSQL_CUA_BAN>"
+dotnet user-secrets set "Jwt:Key" "<KEY_BI_MAT_TOI_THIEU_32_KY_TU>"
+
+# Tuy chon: cau hinh SMTP de nhan OTP that qua email (khong config thi OTP log ra console)
+dotnet user-secrets set "Smtp:Host" "smtp.gmail.com"
+dotnet user-secrets set "Smtp:Port" "587"
+dotnet user-secrets set "Smtp:User" "<EMAIL_CUA_BAN>"
+dotnet user-secrets set "Smtp:Pass" "<APP_PASSWORD>"
+dotnet user-secrets set "Smtp:From" "<EMAIL_CUA_BAN>"
 ```
+
+> **Neu Gmail khong lay duoc App Password** (vd: Workspace bi chan, chua bat 2FA):
+> dung **Brevo** (mien phi 300 email/ngay, khong can App Password):
+> dang ky tai https://brevo.com -> muc **SMTP & API** -> tao **SMTP Key** (dang `xsmtpsib-...`),
+> roi set:
+> ```powershell
+> dotnet user-secrets set "Smtp:Host" "smtp-relay.brevo.com"
+> dotnet user-secrets set "Smtp:Port" "587"
+> dotnet user-secrets set "Smtp:User" "<EMAIL_DANG_KY_BREVO>"
+> dotnet user-secrets set "Smtp:Pass" "<SMTP_KEY_vd_xsmtpsib-xxxx>"
+> dotnet user-secrets set "Smtp:From" "<EMAIL_DANG_KY_BREVO>"
+> ```
+> Khong config Smtp:* nao -> OTP chi log ra console server, API van chay binh thuong.
 
 Kiem tra lai:
 

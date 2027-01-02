@@ -272,6 +272,71 @@ namespace Server.Migrations
                     b.ToTable("loi_moi_phong", (string)null);
                 });
 
+            modelBuilder.Entity("Server.Models.MaXacThuc", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("DaSuDungLuc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("da_su_dung_luc");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTime>("HetHanLuc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("het_han_luc");
+
+                    b.Property<DateTime?>("LanGuiCuoiLuc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("lan_gui_cuoi_luc");
+
+                    b.Property<string>("Loai")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("loai");
+
+                    b.Property<string>("MaXacThucHash")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("ma_xac_thuc_hash");
+
+                    b.Property<long?>("NguoiDungId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("nguoi_dung_id");
+
+                    b.Property<int>("SoLanSai")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("so_lan_sai");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("tao_luc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ma_xac_thuc");
+
+                    b.HasIndex("NguoiDungId")
+                        .HasDatabaseName("ix_ma_xac_thuc_nguoi_dung_id");
+
+                    b.HasIndex("Email", "Loai")
+                        .HasDatabaseName("ix_ma_xac_thuc_email_loai");
+
+                    b.ToTable("ma_xac_thuc", (string)null);
+                });
+
             modelBuilder.Entity("Server.Models.NguoiChoiTran", b =>
                 {
                     b.Property<long>("Id")
@@ -1024,6 +1089,14 @@ namespace Server.Migrations
                         .HasConstraintName("fk_loi_moi_phong_phong_choi_phong_choi_id");
                 });
 
+            modelBuilder.Entity("Server.Models.MaXacThuc", b =>
+                {
+                    b.HasOne("Server.Models.NguoiDung", null)
+                        .WithMany()
+                        .HasForeignKey("NguoiDungId")
+                        .HasConstraintName("fk_ma_xac_thuc_nguoi_dung_nguoi_dung_id");
+                });
+
             modelBuilder.Entity("Server.Models.NguoiChoiTran", b =>
                 {
                     b.HasOne("Server.Models.NguoiDung", null)
@@ -1058,12 +1131,14 @@ namespace Server.Migrations
 
             modelBuilder.Entity("Server.Models.PhienDangNhap", b =>
                 {
-                    b.HasOne("Server.Models.NguoiDung", null)
+                    b.HasOne("Server.Models.NguoiDung", "NguoiDung")
                         .WithMany()
                         .HasForeignKey("NguoiDungId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_phien_dang_nhap_nguoi_dung_nguoi_dung_id");
+
+                    b.Navigation("NguoiDung");
                 });
 
             modelBuilder.Entity("Server.Models.PhongChoi", b =>
