@@ -21,13 +21,16 @@ builder.Services.AddScoped<RatingService>();
 builder.Services.AddSingleton<GameDisconnectTracker>();
 builder.Services.AddHostedService<DisconnectTimeoutService>();
 
-var jwtKey = builder.Configuration["Jwt:Key"]
+// var jwtKey = builder.Configuration["Jwt:Key"]
+var jwtKey = "test"
     ?? throw new InvalidOperationException("Thieu Jwt:Key");
 
-var jwtIssuer = builder.Configuration["Jwt:Issuer"]
+// var jwtIssuer = builder.Configuration["Jwt:Issuer"]
+var jwtIssuer = "test"
     ?? throw new InvalidOperationException("Thieu Jwt:Issuer");
 
-var jwtAudience = builder.Configuration["Jwt:Audience"]
+// var jwtAudience = builder.Configuration["Jwt:Audience"]
+var jwtAudience = "test"
     ?? throw new InvalidOperationException("Thieu Jwt:Audience");
 
 builder.Services

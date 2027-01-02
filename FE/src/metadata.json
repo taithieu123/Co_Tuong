@@ -1,0 +1,6 @@
+{
+  "name": "Kỳ Đài — Cờ Tướng Chuẩn",
+  "description": "Nền tảng chơi Cờ Tướng trực tuyến, đánh với máy AI, xem trực tiếp các ván đấu đỉnh cao, lưu và khôi phục thế cờ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
